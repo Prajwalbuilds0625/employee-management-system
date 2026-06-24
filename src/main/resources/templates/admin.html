@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<nav>
+    <h2>Admin Panel</h2>
+    <div>
+        <a href="/">Home</a>
+        <a href="/admin">Dashboard</a>
+    </div>
+</nav>
+
+<section class="dashboard">
+    <h1>Admin Dashboard</h1>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Employees</h3>
+            <p id="totalEmployees">0</p>
+        </div>
+        <div class="card">
+            <h3>Total Departments</h3>
+            <p>4</p>
+        </div>
+        <div class="card">
+            <h3>Average Salary</h3>
+            <p id="averageSalary">0</p>
+        </div>
+        <div class="card">
+            <h3>Highest Salary</h3>
+            <p id="highestSalary">0</p>
+        </div>
+    </div>
+
+    <div class="form-box">
+        <h2>Add Employee</h2>
+        <input type="text" id="name" placeholder="Employee Name">
+        <input type="email" id="email" placeholder="Email">
+        <input type="text" id="department" placeholder="Department">
+        <input type="number" id="salary" placeholder="Salary">
+        <button onclick="addEmployee()">Add Employee</button>
+    </div>
+
+    <h2>Employee List</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Salary</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="employeeTable"></tbody>
+    </table>
+</section>
+
+<script>
+const apiUrl = "http://localhost:8080/api/employees";
+
+async function loadEmployees() {
+    const res = await fetch(apiUrl);
+    const employees = await res.json();
+
+    const table = document.getElementById("employeeTable");
+    table.innerHTML = "";
+
+    let totalSalary = 0;
+    let highestSalary = 0;
+
+    employees.forEach(emp => {
+        totalSalary += emp.salary;
+        if (emp.salary > highestSalary) highestSalary = emp.salary;
+
+        table.innerHTML += `
+            <tr>
+                <td>${emp.id}</td>
+                <td>${emp.name}</td>
+                <td>${emp.email}</td>
+                <td>${emp.department}</td>
+                <td>₹${emp.salary}</td>
+                <td><button class="delete-btn" onclick="deleteEmployee(${emp.id})">Delete</button></td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("totalEmployees").innerText = employees.length;
+    document.getElementById("averageSalary").innerText =
+        employees.length ? "₹" + Math.round(totalSalary / employees.length) : "₹0";
+    document.getElementById("highestSalary").innerText = "₹" + highestSalary;
+}
+
+async function addEmployee() {
+    const employee = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        department: document.getElementById("department").value,
+        salary: Number(document.getElementById("salary").value)
+    };
+
+    await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(employee)
+    });
+
+    loadEmployees();
+}
+
+async function deleteEmployee(id) {
+    await fetch(`${apiUrl}/${id}`, {
+        method: "DELETE"
+    });
+
+    loadEmployees();
+}
+
+loadEmployees();
+</script>
+
+</body>
+</html>
